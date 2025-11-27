@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>STAY Grades — Calculadora de Promedios</title>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* =====================
+       Variables y reset
+       ===================== */
+    :root{
+      --bg:#0b0b0d;
+      --card:#0f1113;
+      --accent:#e71d36; /* rojo strik */
+      --muted:#9aa0a6;
+      --glass: rgba(255,255,255,0.03);
+      --neon: 0 0 16px rgba(231,29,54,0.12), 0 0 32px rgba(231,29,54,0.06);
+      --success: #6be49b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family: 'Montserrat',system-ui,Segoe UI,Roboto,Helvetica,Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(231,29,54,0.06), transparent),
+                  linear-gradient(180deg, #060607 0%, #0b0b0d 100%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+
+    /* Contenedor central */
+    .stage{
+      width:100%;max-width:980px;
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap:28px;
+      align-items:start;
+    }
+
+    /* Card izquierdo - calculadora */
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px;padding:22px;box-shadow:var(--neon);
+      border:1px solid rgba(255,255,255,0.04);
+    }
+
+    header.brand{
+      display:flex;align-items:center;gap:12px;margin-bottom:14px;
+    }
+    .logo{
+      font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:1px;font-size:22px;color:var(--accent);
+      text-shadow: 0 2px 10px rgba(231,29,54,0.12);
+    }
+    .subtitle{color:var(--muted);font-size:12px}
+
+    .controls{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+    .controls input[type="number"], .controls select{
+      width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.01);color:inherit
+    }
+
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(180deg,var(--accent),#b3162a);
+      color:white;font-weight:700;cursor:pointer;box-shadow:var(--neon);transition:transform .12s ease,filter .12s ease
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);box-shadow:none}
+
+    /* Grid for generated fields */
+    .fields{margin-top:14px;display:grid;gap:10px}
+    .row{display:flex;gap:8px}
+    .row input{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .row .weight{width:140px}
+
+    .result{
+      margin-top:16px;padding:14px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);
+    }
+    .result h3{font-family:'Orbitron',sans-serif;margin-bottom:6px}
+    .score{font-size:36px;font-weight:900;color:var(--accent)}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Right column - fan card */
+    .fan{
+      padding:22px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.03);
+      min-height:320px;display:flex;flex-direction:column;gap:12px;justify-content:space-between
+    }
+    .banner{
+      height:160px;border-radius:12px;background:linear-gradient(135deg, rgba(231,29,54,0.12), rgba(255,255,255,0.02));display:flex;align-items:flex-end;padding:16px;position:relative;overflow:hidden
+    }
+    .banner::after{content:"";position:absolute;left:-40px;top:-20px;width:260px;height:260px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);transform:rotate(14deg)}
+    .banner h2{font-family:'Orbitron';letter-spacing:1px}
+    .motto{color:var(--muted);font-size:13px}
+
+    .extras{display:flex;gap:10px;flex-wrap:wrap}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,0.02);font-weight:600;font-size:13px}
+
+    footer.note{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+
+    /* small screens */
+    @media (max-width:880px){
+      .stage{grid-template-columns:1fr;max-width:720px}
+      .banner{height:120px}
+    }
+
+    /* Animations */
+    .fade-in{opacity:0;transform:translateY(8px);animation:enter .6s ease forwards}
+    @keyframes enter{to{opacity:1;transform:none}}
+
+    /* Switch */
+    .switch{display:inline-flex;align-items:center;gap:8px}
+    .switch input{display:none}
+    .toggle{width:46px;height:26px;border-radius:26px;background:rgba(255,255,255,0.06);position:relative;cursor:pointer}
+    .toggle::after{content:"";width:18px;height:18px;border-radius:50%;background:white;position:absolute;left:4px;top:4px;transition:left .18s}
+    input:checked + .toggle{background:linear-gradient(90deg,var(--accent),#b3162a)}
+    input:checked + .toggle::after{left:24px}
+
+    /* error */
+    .error{color:#ff8b8b;font-weight:700}
+
+  </style>
+</head>
+<body>
+  <main class="stage">
+
+    <!-- LEFT: Calculadora -->
+    <section class="card fade-in" id="calcCard" aria-labelledby="calcTitle">
+      <header class="brand">
+        <div class="logo">STRAY • SKILLS</div>
+        <div>
+          <div id="calcTitle" style="font-weight:700">Calculadora de Promedios</div>
+          <div class="subtitle">Sencilla • Ponderada • Responsive</div>
+        </div>
+      </header>
+
+      <div>
+        <label for="nSubjects">Cantidad de asignaturas</label>
+        <div class="controls" style="grid-template-columns:1fr 120px;">
+          <input id="nSubjects" type="number" min="1" max="50" value="5" />
+          <button id="genBtn" class="btn">Generar campos</button>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
+          <label style="margin-bottom:0">Modo ponderado</label>
+          <label class="switch" style="margin-left:auto">
+            <input id="weightedToggle" type="checkbox" />
+            <span class="toggle"></span>
+          </label>
+        </div>
+
+        <div class="fields" id="fields"></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="calcBtn" class="btn">Calcular</button>
+          <button id="clearBtn" class="btn secondary">Limpiar</button>
+        </div>
+
+        <div class="result" id="resultBox" aria-live="polite">
+          <h3>Resultado</h3>
+          <div class="small">Promedio simple</div>
+          <div class="score" id="avgSimple">—</div>
+          <div class="small" style="margin-top:10px">Promedio ponderado</div>
+          <div class="score" id="avgWeighted">—</div>
+          <div class="small" id="message"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT: Fan / Extras -->
+    <aside class="fan fade-in">
+      <div>
+        <div class="banner">
+          <div>
+            <h2>STAY Hub</h2>
+            <div class="motto">"Stay strong, Stay in school, STAY."</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-weight:700;margin-bottom:8px">Cómo usar</div>
+          <ol style="color:var(--muted);line-height:1.6;margin-left:16px;font-size:14px">
+            <li>Indica cuántas asignaturas y presiona <strong>Generar campos</strong>.</li>
+            <li>Ingresa cada nota (0–100). Si usas ponderado, ingresa también el peso.</li>
+            <li>Pulsa <strong>Calcular</strong> y revisa los resultados.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div>
+        <div class="extras">
+          <div class="chip">Tema: Stray Kids</div>
+          <div class="chip">Diseño: oscuro & neón</div>
+          <div class="chip">JS puro • sin frameworks</div>
+        </div>
+        <footer class="note">Diseñado con vibes de fandom — sin imágenes con copyright.</footer>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    // ===== Helpers y DOM =====
+    const nSubjects = document.getElementById('nSubjects');
+    const genBtn = document.getElementById('genBtn');
+    const fields = document.getElementById('fields');
+    const calcBtn = document.getElementById('calcBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const weightedToggle = document.getElementById('weightedToggle');
+    const avgSimple = document.getElementById('avgSimple');
+    const avgWeighted = document.getElementById('avgWeighted');
+    const message = document.getElementById('message');
+
+    // Genera inputs para notas (y pesos si corresponde)
+    function generateFields(count){
+      fields.innerHTML = '';
+      const useWeights = weightedToggle.checked;
+      for(let i=1;i<=count;i++){
+        const row = document.createElement('div');
+        row.className = 'row';
+
+        const inp = document.createElement('input');
+        inp.type = 'number'; inp.min = 0; inp.max = 100; inp.step = '0.01'; inp.placeholder = `Nota ${i} (0-100)`;
+        inp.className = 'grade';
+
+        row.appendChild(inp);
+
+        if(useWeights){
+          const w = document.createElement('input');
+          w.type = 'number'; w.min = 0; w.max = 100; w.step = '0.1'; w.placeholder = `Peso %`;
+          w.className = 'weight';
+          row.appendChild(w);
+        }
+
+        fields.appendChild(row);
+      }
+    }
+
+    // Validación básica
+    function gatherValues(){
+      const grades = Array.from(document.querySelectorAll('.grade'));
+      if(grades.length === 0) return {ok:false,msg:'No se han generado campos.'};
+
+      const values = grades.map(g => g.value.trim()).map(v => v === '' ? null : Number(v));
+      // check numbers
+      for(let i=0;i<values.length;i++){
+        if(values[i] === null) return {ok:false,msg:`La nota ${i+1} está vacía.`};
+        if(Number.isNaN(values[i])) return {ok:false,msg:`La nota ${i+1} no es un número válido.`};
+        if(values[i] < 0 || values[i] > 100) return {ok:false,msg:`La nota ${i+1} debe estar entre 0 y 100.`};
+      }
+
+      const useWeights = weightedToggle.checked;
+      let weights = null;
+      if(useWeights){
+        const wnodes = Array.from(document.querySelectorAll('.weight'));
+        if(wnodes.length !== values.length) return {ok:false,msg:'Error en la estructura de pesos.'};
+        weights = wnodes.map(w => w.value.trim()).map(v => v === '' ? null : Number(v));
+        for(let i=0;i<weights.length;i++){
+          if(weights[i] === null) return {ok:false,msg:`El peso ${i+1} está vacío.`};
+          if(Number.isNaN(weights[i])) return {ok:false,msg:`El peso ${i+1} no es válido.`};
+          if(weights[i] < 0) return {ok:false,msg:`El peso ${i+1} no puede ser negativo.`};
+        }
+        const sum = weights.reduce((a,b)=>a+b,0);
+        if(sum <= 0) return {ok:false,msg:'La suma de los pesos debe ser mayor que 0.'};
+      }
+
+      return {ok:true,grades:values,weights};
+    }
+
+    // Calculos
+    function calcSimple(grades){
+      const s = grades.reduce((a,b)=>a+b,0);
+      return s/grades.length;
+    }
+    function calcWeighted(grades,weights){
+      if(!weights) return null;
+      const sWeighted = grades.reduce((acc,g,i)=> acc + g * (weights[i]/100),0);
+      // if weights sum !=100, we interpret as percent and normalize by percentSum
+      const percentSum = weights.reduce((a,b)=>a+b,0)/100;
+      return sWeighted/percentSum;
+    }
+
+    // Eventos
+    genBtn.addEventListener('click', ()=>{
+      const c = Math.max(1, Math.min(50, Number(nSubjects.value) || 1));
+      generateFields(c);
+      avgSimple.textContent = '—'; avgWeighted.textContent = '—'; message.textContent = '';
+    });
+
+    weightedToggle.addEventListener('change', ()=>{
+      // regenerate fields keeping count
+      const c = Math.max(1, Math.min(50, Number(nSubjects.value) || 1));
+      generateFields(c);
+    });
+
+    calcBtn.addEventListener('click', ()=>{
+      const res = gatherValues();
+      if(!res.ok){
+        message.innerHTML = `<span class="error">${res.msg}</span>`;
+        avgSimple.textContent = '—'; avgWeighted.textContent = '—';
+        return;
+      }
+      const simple = calcSimple(res.grades);
+      const weighted = calcWeighted(res.grades,res.weights);
+
+      avgSimple.textContent = simple.toFixed(2);
+      avgWeighted.textContent = weighted === null ? '—' : weighted.toFixed(2);
+
+      // Mensaje contextual
+      const passed = simple >= 60;
+      message.innerHTML = passed ? `¡Buen trabajo, STAY! Tu promedio simple es suficiente.` : `Sigue esforzando: tu promedio simple está por debajo del 60.`;
+
+      // pequeño efecto visual
+      const card = document.getElementById('calcCard');
+      card.style.boxShadow = '0 6px 28px rgba(231,29,54,0.14)';
+      setTimeout(()=> card.style.boxShadow = 'var(--neon)',300);
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      fields.innerHTML = '';
+      avgSimple.textContent = '—'; avgWeighted.textContent = '—'; message.textContent = '';
+    });
+
+    // Genera campos al inicio
+    generateFields(Number(nSubjects.value));
+
+    // Accesibilidad: submit enter on generated inputs triggers cálculo
+    fields.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') { e.preventDefault(); calcBtn.click(); }
+    });
+
+    // Responsive: evita que números negativos se peguen al teclado en móviles
+    document.querySelectorAll('input[type=number]').forEach(i=>{
+      i.addEventListener('wheel', (ev)=> ev.target.blur());
+    });
+
+  </script>
+</body>
+</html>
